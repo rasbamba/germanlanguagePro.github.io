@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeutschMaster Pro - AI German Learning</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #ec4899;
+            --accent: #f59e0b;
+            --success: #22c55e;
+            --dark: #0f172a;
+            --darker: #020617;
+            --light: #f8fafc;
+            --glass: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, var(--darker) 0%, var(--dark) 100%);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .app-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Login Modal */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .login-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .login-modal {
+            background: linear-gradient(135deg, var(--dark), var(--darker));
+            border: 1px solid var(--glass-border);
+            border-radius: 2rem;
+            padding: 3rem;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .login-overlay.active .login-modal {
+            transform: scale(1);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-logo {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-header h2 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .login-header p {
+            color: #64748b;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: #94a3b8;
+            font-weight: 500;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 1rem;
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            color: var(--light);
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            border: none;
+            border-radius: 1rem;
+            color: white;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1rem;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(99, 102, 241, 0.3);
+        }
+
+        .login-divider {
+            text-align: center;
+            margin: 1.5rem 0;
+            position: relative;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .login-divider::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: var(--glass-border);
+        }
+
+        .login-divider span {
+            background: var(--dark);
+            padding: 0 1rem;
+            position: relative;
+        }
+
+        .signup-link {
+            text-align: center;
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .signup-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .signup-link a:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+            padding: 0.75rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+            animation: shake 0.5s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* User Profile Header */
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.5rem 1rem;
+            background: var(--glass);
+            border-radius: 1rem;
+            border: 1px solid var(--glass-border);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .user-profile:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        .user-info {
+            text-align: left;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--light);
+        }
+
+        .user-level {
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 0.5rem;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 0.5rem;
+            min-width: 200px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .user-profile.active .dropdown-menu {
+            opacity: 1;
+            pointer-events: all;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            transition: all 0.2s ease;
+            font-size: 0.875rem;
+        }
+
+        .dropdown-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--glass-border);
+            margin: 0.5rem 0;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-right: 1px solid var(--glass-border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+        }
+
+        .nav-section {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .nav-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            background: var(--glass);
+            border-color: var(--glass-border);
+            transform: translateX(4px);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .level-badge {
+            font-size: 0.7rem;
+            padding: 0.2rem 0.5rem;
+            background: rgba(255,255,255,0.2);
+            border-radius: 1rem;
+            margin-left: auto;
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 2rem;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .welcome-text h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .welcome-text p {
+            color: #64748b;
+        }
+
+        .user-stats {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .stat {
+            text-align: center;
+            position: relative;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--accent);
+            transition: all 0.3s ease;
+        }
+
+        .stat-value.xp-gain {
+            animation: xpPop 0.6s ease;
+            color: var(--success);
+        }
+
+        @keyframes xpPop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.5); color: var(--success); }
+            100% { transform: scale(1); }
+        }
+
+        .streak-flame {
+            display: inline-block;
+            animation: flicker 2s infinite;
+        }
+
+        @keyframes flicker {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .progress-ring {
+            position: relative;
+            width: 60px;
+            height: 60px;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: rgba(255,255,255,0.1);
+            stroke-width: 4;
+        }
+
+        .progress-ring-fill {
+            fill: none;
+            stroke: var(--primary);
+            stroke-width: 4;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.875rem;
+            font-weight: 700;
+        }
+
+        /* Content Cards */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-color: var(--primary);
+        }
+
+        .card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .card h3 {
+            font-size: 1.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .card p {
+            color: #94a3b8;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .difficulty-tags {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .tag {
+            padding: 0.25rem 0.75rem;
+            background: rgba(99, 102, 241, 0.2);
+            border: 1px solid var(--primary);
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            color: var(--primary);
+        }
+
+        .tag.completed {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        /* Lesson View */
+        .lesson-container {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .lesson-container.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .lesson-header {
+            background: var(--glass);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .lesson-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .lesson-content {
+            background: var(--glass);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            border: 1px solid var(--glass-border);
+            line-height: 1.8;
+            font-size: 1.1rem;
+        }
+
+        .german-text {
+            font-size: 1.3rem;
+            color: var(--accent);
+            margin: 1rem 0;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--accent);
+        }
+
+        .speak-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 1.2rem;
+        }
+
+        .speak-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(99, 102, 241, 0.5);
+        }
+
+        .speak-btn.recording {
+            background: var(--secondary);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            50% { box-shadow: 0 0 0 20px rgba(236, 72, 153, 0); }
+        }
+
+        /* Quiz Section */
+        .quiz-container {
+            display: none;
+            background: var(--glass);
+            border-radius: 1.5rem;
+            padding: 2rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .quiz-container.active {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .quiz-question {
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: rgba(255,255,255,0.03);
+            border-radius: 1rem;
+            border-left: 4px solid var(--primary);
+        }
+
+        .quiz-options {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .quiz-option {
+            padding: 1.25rem;
+            background: rgba(255,255,255,0.05);
+            border: 2px solid var(--glass-border);
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .quiz-option:hover {
+            background: rgba(99, 102, 241, 0.1);
+            border-color: var(--primary);
+            transform: translateX(10px);
+        }
+
+        .quiz-option.correct {
+            background: rgba(34, 197, 94, 0.2);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .quiz-option.wrong {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+        }
+
+        .quiz-progress {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .quiz-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            transition: width 0.5s ease;
+            border-radius: 3px;
+        }
+
+        /* Voice Practice */
+        .voice-practice {
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(236, 72, 153, 0.1));
+            border-radius: 1.5rem;
+            padding: 2rem;
+            text-align: center;
+            border: 2px dashed var(--primary);
+            margin: 2rem 0;
+        }
+
+        .mic-button {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            color: white;
+            font-size: 2rem;
+            cursor: pointer;
+            margin: 1rem 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(99, 102, 241, 0.4);
+        }
+
+        .mic-button:hover {
+            transform: scale(1.1) rotate(10deg);
+        }
+
+        .mic-button.active {
+            animation: micPulse 1.5s infinite;
+        }
+
+        @keyframes micPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.7); }
+            50% { box-shadow: 0 0 0 30px rgba(99, 102, 241, 0); }
+        }
+
+        .transcript {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 0.75rem;
+            min-height: 50px;
+            font-style: italic;
+            color: #94a3b8;
+        }
+
+        /* Vocabulary Builder */
+        .vocab-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .vocab-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--glass-border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vocab-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--accent);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .vocab-card:hover {
+            transform: translateY(-2px);
+            background: rgba(255,255,255,0.06);
+        }
+
+        .vocab-card:hover::before {
+            transform: scaleY(1);
+        }
+
+        .vocab-german {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .vocab-english {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .vocab-type {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            background: var(--primary);
+            color: white;
+            border-radius: 0.5rem;
+            font-size: 0.7rem;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        /* Activity Log */
+        .activity-log {
+            background: var(--glass);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-top: 2rem;
+            border: 1px solid var(--glass-border);
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--glass-border);
+            animation: slideIn 0.3s ease;
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-xp {
+            background: var(--accent);
+            color: var(--dark);
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-weight: 700;
+            font-size: 0.875rem;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            padding: 1rem 1.5rem;
+            border-radius: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+        .toast-content h4 {
+            margin: 0;
+            font-size: 0.875rem;
+            color: var(--light);
+        }
+
+        .toast-content p {
+            margin: 0;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+
+        /* Responsive */
+        @media (max-width: 968px) {
+            .app-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                display: none;
+            }
+        }
+
+        .hidden { display: none !important; }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease; }
+        .slide-up { animation: slideUp 0.5s ease; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--primary);
+            position: absolute;
+            animation: confetti-fall 3s ease-out forwards;
+            z-index: 9999;
+        }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .result-screen {
+            text-align: center;
+            padding: 3rem;
+        }
+
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 2rem auto;
+            font-size: 3rem;
+            font-weight: 800;
+            box-shadow: 0 20px 40px rgba(99, 102, 241, 0.4);
+        }
+
+        .streak-warning {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Modal -->
+    <div class="login-overlay" id="loginModal">
+        <div class="login-modal">
+            <div class="login-header">
+                <div class="login-logo">🇩🇪</div>
+                <h2>DeutschMaster Pro</h2>
+                <p>Master German from A1 to C1</p>
+            </div>
+            
+            <div class="error-message" id="loginError"></div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Email or Username</label>
+                    <input type="text" id="loginUsername" placeholder="Enter your username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                </div>
+                <button type="submit" class="login-btn">Sign In</button>
+            </form>
+            
+            <div class="login-divider">
+                <span>or</span>
+            </div>
+            
+            <button class="login-btn" style="background: linear-gradient(135deg, #22c55e, #16a34a);" onclick="showSignup()">
+                Create Free Account
+            </button>
+            
+            <div class="signup-link" style="margin-top: 1rem;">
+                <a onclick="guestLogin()">Continue as Guest →</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Signup Modal -->
+    <div class="login-overlay" id="signupModal">
+        <div class="login-modal">
+            <div class="login-header">
+                <div class="login-logo">✨</div>
+                <h2>Create Account</h2>
+                <p>Start your German learning journey</p>
+            </div>
+            
+            <div class="error-message" id="signupError"></div>
+            
+            <form id="signupForm" onsubmit="handleSignup(event)">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="signupName" placeholder="Your name" required>
+                </div>
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="signupUsername" placeholder="Choose a username" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="signupEmail" placeholder="your@email.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signupPassword" placeholder="Create password (min 6 chars)" required minlength="6">
+                </div>
+                <button type="submit" class="login-btn">Create Account</button>
+            </form>
+            
+            <div class="signup-link" style="margin-top: 1rem;">
+                Already have an account? <a onclick="showLogin()">Sign In</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo">
+                <span>🇩🇪</span>
+                <span>DeutschMaster</span>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Learning Path</div>
+                <div class="nav-item active" onclick="showDashboard()">
+                    <span>🏠</span> Dashboard
+                </div>
+                <div class="nav-item" onclick="showLevel('A1')">
+                    <span>🌱</span> Beginner (A1)
+                    <span class="level-badge">A1</span>
+                </div>
+                <div class="nav-item" onclick="showLevel('A2')">
+                    <span>🌿</span> Elementary (A2)
+                    <span class="level-badge">A2</span>
+                </div>
+                <div class="nav-item" onclick="showLevel('B1')">
+                    <span>🌳</span> Intermediate (B1)
+                    <span class="level-badge">B1</span>
+                </div>
+                <div class="nav-item" onclick="showLevel('B2')">
+                    <span>🎯</span> Upper Int. (B2)
+                    <span class="level-badge">B2</span>
+                </div>
+                <div class="nav-item" onclick="showLevel('C1')">
+                    <span>🚀</span> Advanced (C1)
+                    <span class="level-badge">C1</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">Practice</div>
+                <div class="nav-item" onclick="showQuizMenu()">
+                    <span>🎮</span> Quiz Challenge
+                </div>
+                <div class="nav-item" onclick="showVocabulary()">
+                    <span>📚</span> Vocabulary
+                </div>
+                <div class="nav-item" onclick="showVoicePractice()">
+                    <span>🎤</span> Voice Practice
+                </div>
+            </div>
+
+            <div class="nav-section" style="margin-top: auto;">
+                <div class="nav-item" onclick="resetProgress()">
+                    <span>🔄</span> Reset Progress
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="welcome-text">
+                    <h1 id="welcome-message">Willkommen! 👋</h1>
+                    <p style="color: #64748b; margin-top: 0.25rem;" id="streak-status">Ready to learn German?</p>
+                </div>
+                
+                <div style="display: flex; gap: 1.5rem; align-items: center;">
+                    <div class="user-stats">
+                        <div class="stat">
+                            <div class="stat-value" id="streak-display">
+                                <span class="streak-flame">🔥</span> <span id="streak-count">0</span>
+                            </div>
+                            <div class="stat-label">Day Streak</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat-value" id="xp-display">0</div>
+                            <div class="stat-label">XP Points</div>
+                        </div>
+                        <div class="progress-ring">
+                            <svg width="60" height="60">
+                                <circle class="progress-ring-bg" cx="30" cy="30" r="26"></circle>
+                                <circle class="progress-ring-fill" cx="30" cy="30" r="26" 
+                                        stroke-dasharray="163.36" stroke-dashoffset="40" id="level-progress"></circle>
+                            </svg>
+                            <div class="progress-text" id="level-text">1</div>
+                        </div>
+                    </div>
+
+                    <!-- User Profile Dropdown -->
+                    <div class="user-profile" id="userProfile" onclick="toggleDropdown(event)">
+                        <div class="user-avatar" id="userAvatar">G</div>
+                        <div class="user-info">
+                            <div class="user-name" id="userNameDisplay">Guest</div>
+                            <div class="user-level" id="userLevelDisplay">Level 1</div>
+                        </div>
+                        <span style="margin-left: 0.5rem;">▼</span>
+                        
+                        <div class="dropdown-menu">
+                            <div class="dropdown-item" onclick="viewProfile()">
+                                <span>👤</span> Profile
+                            </div>
+                            <div class="dropdown-item" onclick="showSettings()">
+                                <span>⚙️</span> Settings
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="logout()" style="color: #ef4444;">
+                                <span>🚪</span> Logout
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="lesson-container active">
+                <div id="streak-alert" class="streak-warning hidden">
+                    <span>⚠️</span>
+                    <span>Your streak expires in <span id="hours-left">0</span> hours! Complete a lesson to keep it alive.</span>
+                </div>
+
+                <div class="content-grid">
+                    <div class="card" onclick="startLesson('greetings')">
+                        <div class="card-icon">👋</div>
+                        <h3>Greetings & Introductions</h3>
+                        <p>Learn how to say hello, introduce yourself, and make basic conversation in German.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">A1</span>
+                            <span class="tag" id="tag-greetings">Start</span>
+                        </div>
+                    </div>
+
+                    <div class="card" onclick="startLesson('articles')">
+                        <div class="card-icon">📖</div>
+                        <h3>Articles & Gender</h3>
+                        <p>Master der, die, das and understand noun genders in German grammar.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">A1</span>
+                            <span class="tag" id="tag-articles">Start</span>
+                        </div>
+                    </div>
+
+                    <div class="card" onclick="startLesson('cases')">
+                        <div class="card-icon">🎭</div>
+                        <h3>The Four Cases</h3>
+                        <p>Nominativ, Akkusativ, Dativ, Genitiv - understand German case system.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">A2</span>
+                            <span class="tag" id="tag-cases">Start</span>
+                        </div>
+                    </div>
+
+                    <div class="card" onclick="startLesson('past-tense')">
+                        <div class="card-icon">⏰</div>
+                        <h3>Präteritum & Perfekt</h3>
+                        <p>Learn to speak about the past using German past tenses.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">B1</span>
+                            <span class="tag" id="tag-past-tense">Start</span>
+                        </div>
+                    </div>
+
+                    <div class="card" onclick="startLesson('subjunctive')">
+                        <div class="card-icon">🤔</div>
+                        <h3>Konjunktiv II</h3>
+                        <p>Master the subjunctive mood for polite requests and hypothetical situations.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">B2</span>
+                            <span class="tag" id="tag-subjunctive">Start</span>
+                        </div>
+                    </div>
+
+                    <div class="card" onclick="startLesson('business')">
+                        <div class="card-icon">💼</div>
+                        <h3>Business German</h3>
+                        <p>Professional vocabulary and formal communication for the workplace.</p>
+                        <div class="difficulty-tags">
+                            <span class="tag">C1</span>
+                            <span class="tag" id="tag-business">Start</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Daily Challenge -->
+                <div class="card" style="background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(236, 72, 153, 0.2));">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h3>🔥 Daily Challenge</h3>
+                            <p>Complete today's exercise to maintain your streak and earn bonus XP!</p>
+                            <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
+                                <button class="speak-btn" style="width: auto; padding: 0.5rem 1rem; border-radius: 2rem;" onclick="startDailyChallenge()">
+                                    Start Now →
+                                </button>
+                                <span id="daily-status" style="color: var(--success); font-weight: 600;"></span>
+                            </div>
+                        </div>
+                        <div style="font-size: 4rem;">🏆</div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="activity-log">
+                    <h3 style="margin-bottom: 1rem;">📊 Recent Activity</h3>
+                    <div id="activity-list">
+                        <p style="color: #64748b; font-style: italic;">No activity yet today. Start learning!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Lesson View -->
+            <div id="lesson-view" class="lesson-container">
+                <div class="lesson-header">
+                    <div class="lesson-meta">
+                        <span class="tag" id="lesson-level">A1</span>
+                        <span class="tag" style="background: rgba(34, 197, 94, 0.2); color: #22c55e; border-color: #22c55e;">In Progress</span>
+                        <span class="tag" id="xp-reward" style="background: rgba(245, 158, 11, 0.2); color: var(--accent); border-color: var(--accent);">+50 XP</span>
+                    </div>
+                    <h2 id="lesson-title">Lesson Title</h2>
+                    <p style="color: #64748b; margin-top: 0.5rem;">Listen and repeat the following phrases</p>
+                </div>
+
+                <div class="lesson-content" id="lesson-content">
+                    <!-- Dynamic content loaded here -->
+                </div>
+
+                <div class="voice-practice">
+                    <h3>🎤 Speaking Practice</h3>
+                    <p>Click the microphone and say the phrase in German</p>
+                    <button class="mic-button" id="mic-btn" onclick="toggleSpeechRecognition()">🎤</button>
+                    <div class="transcript" id="transcript">Your speech will appear here...</div>
+                    <div id="feedback" style="margin-top: 1rem; font-weight: 600;"></div>
+                </div>
+
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button class="speak-btn" style="width: auto; padding: 1rem 2rem; border-radius: 1rem;" onclick="previousLesson()">
+                        ← Previous
+                    </button>
+                    <button class="speak-btn" style="width: auto; padding: 1rem 2rem; border-radius: 1rem; margin-left: auto; background: linear-gradient(135deg, var(--secondary), var(--primary));" onclick="completeLesson()">
+                        Complete Lesson ✓
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz View -->
+            <div id="quiz-view" class="quiz-container">
+                <div class="quiz-progress">
+                    <div class="quiz-progress-bar" id="quiz-progress" style="width: 0%"></div>
+                </div>
+                
+                <div id="quiz-question-container">
+                    <div class="quiz-question" id="quiz-question">
+                        Loading question...
+                    </div>
+                    <div class="quiz-options" id="quiz-options">
+                        <!-- Options generated dynamically -->
+                    </div>
+                </div>
+
+                <div id="quiz-results" class="result-screen hidden">
+                    <h2>Quiz Complete! 🎉</h2>
+                    <div class="score-circle" id="final-score">0%</div>
+                    <p id="result-message">Great job!</p>
+                    <div style="margin-top: 1rem; font-size: 1.2rem; color: var(--accent);" id="xp-earned"></div>
+                    <button class="speak-btn" style="width: auto; padding: 1rem 2rem; border-radius: 1rem; margin-top: 2rem;" onclick="restartQuiz()">
+                        Try Again
+                    </button>
+                    <button class="speak-btn" style="width: auto; padding: 1rem 2rem; border-radius: 1rem; margin-left: 1rem; background: var(--secondary);" onclick="showDashboard()">
+                        Back to Dashboard
+                    </button>
+                </div>
+            </div>
+
+            <!-- Vocabulary View -->
+            <div id="vocabulary-view" class="lesson-container">
+                <h2 style="margin-bottom: 1rem;">Your Vocabulary</h2>
+                <div style="display: flex; gap: 1rem; margin-bottom: 2rem;">
+                    <button class="speak-btn" style="width: auto; padding: 0.5rem 1rem; border-radius: 2rem;" onclick="filterVocab('all')">All</button>
+                    <button class="speak-btn" style="width: auto; padding: 0.5rem 1rem; border-radius: 2rem; background: rgba(255,255,255,0.1);" onclick="filterVocab('A1')">A1</button>
+                    <button class="speak-btn" style="width: auto; padding: 0.5rem 1rem; border-radius: 2rem; background: rgba(255,255,255,0.1);" onclick="filterVocab('A2')">A2</button>
+                    <button class="speak-btn" style="width: auto; padding: 0.5rem 1rem; border-radius: 2rem; background: rgba(255,255,255,0.1);" onclick="filterVocab('B1')">B1+</button>
+                </div>
+                <div class="vocab-grid" id="vocab-grid">
+                    <!-- Vocabulary cards generated here -->
+                </div>
+            </div>
+
+            <!-- Profile View -->
+            <div id="profile-view" class="lesson-container">
+                <div class="lesson-header">
+                    <h2>👤 Your Profile</h2>
+                </div>
+                <div class="lesson-content">
+                    <div style="display: flex; gap: 2rem; margin-bottom: 2rem;">
+                        <div style="width: 100px; height: 100px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), var(--secondary)); display: flex; align-items: center; justify-content: center; font-size: 3rem; font-weight: 700;" id="profileAvatar">
+                            G
+                        </div>
+                        <div>
+                            <h3 id="profileName">Guest User</h3>
+                            <p id="profileEmail" style="color: #64748b;">guest@example.com</p>
+                            <div style="margin-top: 1rem; display: flex; gap: 1rem;">
+                                <span class="tag">Member since <span id="joinDate">Today</span></span>
+                                <span class="tag" style="background: rgba(99, 102, 241, 0.2);">Rank: <span id="userRank">Beginner</span></span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 2rem;">
+                        <div style="background: var(--glass); padding: 1.5rem; border-radius: 1rem; text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 800; color: var(--accent);" id="profileXP">0</div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Total XP</div>
+                        </div>
+                        <div style="background: var(--glass); padding: 1.5rem; border-radius: 1rem; text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 800; color: var(--secondary);" id="profileStreak">0</div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Day Streak</div>
+                        </div>
+                        <div style="background: var(--glass); padding: 1.5rem; border-radius: 1rem; text-align: center;">
+                            <div style="font-size: 2rem; font-weight: 800; color: var(--success);" id="profileLessons">0</div>
+                            <div style="color: #64748b; font-size: 0.875rem;">Lessons Completed</div>
+                        </div>
+                    </div>
+
+                    <button class="speak-btn" style="width: auto; padding: 1rem 2rem; border-radius: 1rem; margin-top: 2rem;" onclick="showDashboard()">
+                        ← Back to Dashboard
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast">
+        <div class="toast-icon" id="toast-icon">🎉</div>
+        <div class="toast-content">
+            <h4 id="toast-title">Achievement Unlocked!</h4>
+            <p id="toast-message">You earned 50 XP</p>
+        </div>
+    </div>
+
+    <script>
+        // German Learning Data
+        const lessons = {
+            greetings: {
+                title: "Greetings & Introductions",
+                level: "A1",
+                xp: 50,
+                content: [
+                    { german: "Guten Morgen!", english: "Good morning!", type: "greeting" },
+                    { german: "Wie heißt du?", english: "What is your name?", type: "question" },
+                    { german: "Ich heiße...", english: "My name is...", type: "statement" },
+                    { german: "Woher kommst du?", english: "Where are you from?", type: "question" },
+                    { german: "Ich komme aus...", english: "I come from...", type: "statement" },
+                    { german: "Auf Wiedersehen!", english: "Goodbye!", type: "greeting" }
+                ]
+            },
+            articles: {
+                title: "Articles & Gender",
+                level: "A1",
+                xp: 60,
+                content: [
+                    { german: "Der Tisch (masculine)", english: "The table", type: "noun" },
+                    { german: "Die Frau (feminine)", english: "The woman", type: "noun" },
+                    { german: "Das Kind (neuter)", english: "The child", type: "noun" },
+                    { german: "Ein Buch (neuter)", english: "A book", type: "noun" },
+                    { german: "Eine Stadt (feminine)", english: "A city", type: "noun" }
+                ]
+            },
+            cases: {
+                title: "The Four Cases",
+                level: "A2",
+                xp: 80,
+                content: [
+                    { german: "Der Hund beißt den Mann. (Akkusativ)", english: "The dog bites the man. (Direct object)", type: "grammar" },
+                    { german: "Ich gebe dem Kind das Buch. (Dativ)", english: "I give the child the book. (Indirect object)", type: "grammar" },
+                    { german: "Das Auto des Mannes. (Genitiv)", english: "The man's car. (Possession)", type: "grammar" }
+                ]
+            },
+            'past-tense': {
+                title: "Präteritum & Perfekt",
+                level: "B1",
+                xp: 100,
+                content: [
+                    { german: "Ich habe gegessen. (Perfekt)", english: "I have eaten.", type: "grammar" },
+                    { german: "Er ging nach Hause. (Präteritum)", english: "He went home.", type: "grammar" },
+                    { german: "Wir sind gelaufen. (Perfekt with sein)", english: "We have run.", type: "grammar" }
+                ]
+            },
+            subjunctive: {
+                title: "Konjunktiv II",
+                level: "B2",
+                xp: 120,
+                content: [
+                    { german: "Ich würde gerne...", english: "I would like to...", type: "polite" },
+                    { german: "Könnten Sie mir helfen?", english: "Could you help me?", type: "polite" },
+                    { german: "Wenn ich Zeit hätte...", english: "If I had time...", type: "hypothetical" }
+                ]
+            },
+            business: {
+                title: "Business German",
+                level: "C1",
+                xp: 150,
+                content: [
+                    { german: "Besprechung verschieben", english: "To postpone a meeting", type: "professional" },
+                    { german: "Die Agenda festlegen", english: "To set the agenda", type: "professional" },
+                    { german: "Einen Vorschlag unterbreiten", english: "To make a proposal", type: "professional" }
+                ]
+            }
+        };
+
+        const quizData = {
+            A1: [
+                { question: "How do you say 'Hello' in German?", options: ["Hallo", "Bonjour", "Hola", "Ciao"], correct: 0, xp: 10 },
+                { question: "What is the correct article for 'Frau' (woman)?", options: ["Der", "Die", "Das", "Den"], correct: 1, xp: 10 },
+                { question: "Complete: Ich ___ aus Deutschland.", options: ["bin", "bist", "ist", "sind"], correct: 0, xp: 10 },
+                { question: "What does 'Guten Morgen' mean?", options: ["Good night", "Good morning", "Good evening", "Goodbye"], correct: 1, xp: 10 },
+                { question: "Choose the correct word: ___ Buch (a book)", options: ["Der", "Die", "Das", "Ein"], correct: 3, xp: 10 }
+            ],
+            A2: [
+                { question: "Which case is used for the direct object?", options: ["Nominativ", "Genitiv", "Dativ", "Akkusativ"], correct: 3, xp: 15 },
+                { question: "Complete: Ich gebe ___ Kind das Buch.", options: ["der", "dem", "den", "die"], correct: 1, xp: 15 },
+                { question: "What is the plural of 'der Tisch'?", options: ["Die Tische", "Der Tische", "Das Tische", "Den Tischen"], correct: 0, xp: 15 }
+            ],
+            B1: [
+                { question: "When do you use 'sein' as the auxiliary verb in Perfekt?", options: ["Always", "With movement/change of state", "Never", "Only with reflexive verbs"], correct: 1, xp: 20 },
+                { question: "What is the Präteritum form of 'gehen'?", options: ["ging", "gegangen", "geht", "gehe"], correct: 0, xp: 20 }
+            ],
+            B2: [
+                { question: "Which mood expresses politeness?", options: ["Indikativ", "Imperativ", "Konjunktiv II", "Infinitiv"], correct: 2, xp: 25 },
+                { question: "Complete: Wenn ich reich ___, würde ich reisen.", options: ["bin", "wäre", "war", "sei"], correct: 1, xp: 25 }
+            ],
+            C1: [
+                { question: "What is the meaning of 'etwas aufschieben'?", options: ["To lift something", "To postpone something", "To open something", "To write something"], correct: 1, xp: 30 },
+                { question: "Choose the formal way to address someone:", options: ["Du", "Sie", "Ihr", "Er"], correct: 1, xp: 30 }
+            ]
+        };
+
+        const vocabulary = [
+            { german: "Haus", english: "House", type: "Noun", level: "A1", article: "das" },
+            { german: "gehen", english: "To go", type: "Verb", level: "A1" },
+            { german: "schön", english: "Beautiful", type: "Adjective", level: "A1" },
+            { german: "trotzdem", english: "Nevertheless", type: "Adverb", level: "A2" },
+            { german: "sich freuen", english: "To be happy", type: "Verb", level: "A2" },
+            { german: "die Gesellschaft", english: "Society/Company", type: "Noun", level: "B1", article: "die" },
+            { german: "zwar... aber", english: "Admittedly... but", type: "Conjunction", level: "B1" },
+            { german: "die Auswirkung", english: "Impact/Effect", type: "Noun", level: "B2", article: "die" },
+            { german: "zweifellos", english: "Undoubtedly", type: "Adverb", level: "B2" },
+            { german: "die Verantwortung", english: "Responsibility", type: "Noun", level: "C1", article: "die" },
+            { german: "hinterfragen", english: "To question/challenge", type: "Verb", level: "C1" }
+        ];
+
+        // User Management System
+        let currentUser = null;
+        let userAccounts = {};
+        let userProgress = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            checkAuth();
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.user-profile')) {
+                    document.getElementById('userProfile').classList.remove('active');
+                }
+            });
+        });
+
+        // Data Persistence
+        function loadAllData() {
+            const accounts = localStorage.getItem('deutschMasterAccounts');
+            const progress = localStorage.getItem('deutschMasterProgress');
+            const current = localStorage.getItem('deutschMasterCurrentUser');
+            
+            if (accounts) userAccounts = JSON.parse(accounts);
+            if (progress) userProgress = JSON.parse(progress);
+            if (current) currentUser = JSON.parse(current);
+        }
+
+        function saveAllData() {
+            localStorage.setItem('deutschMasterAccounts', JSON.stringify(userAccounts));
+            localStorage.setItem('deutschMasterProgress', JSON.stringify(userProgress));
+            if (currentUser) {
+                localStorage.setItem('deutschMasterCurrentUser', JSON.stringify(currentUser));
+            }
+        }
+
+        // Authentication
+        function checkAuth() {
+            if (!currentUser) {
+                showLogin();
+            } else {
+                hideLogin();
+                loadUserProgress();
+                updateUI();
+                updateUserDisplay();
+                checkStreak();
+            }
+        }
+
+        function showLogin() {
+            document.getElementById('loginModal').classList.add('active');
+            document.getElementById('signupModal').classList.remove('active');
+        }
+
+        function showSignup() {
+            document.getElementById('loginModal').classList.remove('active');
+            document.getElementById('signupModal').classList.add('active');
+        }
+
+        function hideLogin() {
+            document.getElementById('loginModal').classList.remove('active');
+            document.getElementById('signupModal').classList.remove('active');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            const account = userAccounts[username];
+            if (!account || account.password !== password) {
+                showError('loginError', 'Invalid username or password');
+                return;
+            }
+            
+            currentUser = {
+                username: account.username,
+                name: account.name,
+                email: account.email,
+                joinDate: account.joinDate
+            };
+            
+            saveAllData();
+            hideLogin();
+            loadUserProgress();
+            updateUI();
+            updateUserDisplay();
+            checkStreak();
+            showToast('👋', 'Welcome back!', `Good to see you, ${account.name}`);
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signupName').value.trim();
+            const username = document.getElementById('signupUsername').value.trim();
+            const email = document.getElementById('signupEmail').value.trim();
+            const password = document.getElementById('signupPassword').value;
+            
+            if (userAccounts[username]) {
+                showError('signupError', 'Username already exists');
+                return;
+            }
+            
+            if (userAccounts[email]) {
+                showError('signupError', 'Email already registered');
+                return;
+            }
+            
+            userAccounts[username] = {
+                username,
+                name,
+                email,
+                password,
+                joinDate: new Date().toISOString()
+            };
+            
+            // Initialize progress for new user
+            userProgress[username] = {
+                xp: 0,
+                streak: 0,
+                lastActive: null,
+                dailyXP: 0,
+                completedLessons: [],
+                quizHighScores: {},
+                activities: []
+            };
+            
+            currentUser = {
+                username,
+                name,
+                email,
+                joinDate: userAccounts[username].joinDate
+            };
+            
+            saveAllData();
+            hideLogin();
+            updateUI();
+            updateUserDisplay();
+            showToast('🎉', 'Account Created!', `Welcome, ${name}! Start learning German!`);
+            createConfetti();
+        }
+
+        function guestLogin() {
+            const guestId = 'guest_' + Date.now();
+            currentUser = {
+                username: guestId,
+                name: 'Guest',
+                email: 'guest@example.com',
+                joinDate: new Date().toISOString(),
+                isGuest: true
+            };
+            
+            userProgress[guestId] = {
+                xp: 0,
+                streak: 0,
+                lastActive: null,
+                dailyXP: 0,
+                completedLessons: [],
+                quizHighScores: {},
+                activities: []
+            };
+            
+            hideLogin();
+            updateUI();
+            updateUserDisplay();
+            showToast('👋', 'Guest Mode', 'Your progress will be saved locally');
+        }
+
+        function logout() {
+            if (confirm('Are you sure you want to logout?')) {
+                currentUser = null;
+                localStorage.removeItem('deutschMasterCurrentUser');
+                showLogin();
+                document.getElementById('loginForm').reset();
+            }
+        }
+
+        function showError(elementId, message) {
+            const el = document.getElementById(elementId);
+            el.textContent = message;
+            el.classList.add('show');
+            setTimeout(() => el.classList.remove('show'), 3000);
+        }
+
+        // User Display
+        function updateUserDisplay() {
+            if (!currentUser) return;
+            
+            const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            document.getElementById('userAvatar').textContent = initials;
+            document.getElementById('userNameDisplay').textContent = currentUser.name;
+            
+            const level = Math.floor((userProgress[currentUser.username]?.xp || 0) / 1000) + 1;
+            document.getElementById('userLevelDisplay').textContent = `Level ${level}`;
+            
+            // Update welcome message
+            const hour = new Date().getHours();
+            let greeting = 'Willkommen';
+            if (hour < 12) greeting = 'Guten Morgen';
+            else if (hour < 18) greeting = 'Guten Tag';
+            else greeting = 'Guten Abend';
+            
+            document.getElementById('welcome-message').textContent = `${greeting}, ${currentUser.name}! 👋`;
+        }
+
+        function toggleDropdown(e) {
+            e.stopPropagation();
+            document.getElementById('userProfile').classList.toggle('active');
+        }
+
+        function viewProfile() {
+            document.getElementById('userProfile').classList.remove('active');
+            hideAllViews();
+            document.getElementById('profile-view').classList.add('active');
+            
+            const progress = userProgress[currentUser.username];
+            const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase();
+            
+            document.getElementById('profileAvatar').textContent = initials;
+            document.getElementById('profileName').textContent = currentUser.name;
+            document.getElementById('profileEmail').textContent = currentUser.email;
+            document.getElementById('joinDate').textContent = new Date(currentUser.joinDate).toLocaleDateString();
+            document.getElementById('profileXP').textContent = progress.xp.toLocaleString();
+            document.getElementById('profileStreak').textContent = progress.streak;
+            document.getElementById('profileLessons').textContent = progress.completedLessons.length;
+            
+            const ranks = ['Beginner', 'Learner', 'Student', 'Scholar', 'Expert', 'Master', 'Polyglot'];
+            const rankIndex = Math.min(Math.floor(progress.xp / 2000), ranks.length - 1);
+            document.getElementById('userRank').textContent = ranks[rankIndex];
+        }
+
+        function showSettings() {
+            document.getElementById('userProfile').classList.remove('active');
+            showToast('⚙️', 'Settings', 'Settings panel coming soon!');
+        }
+
+        // Progress Management
+        function loadUserProgress() {
+            if (!currentUser || !userProgress[currentUser.username]) {
+                userProgress[currentUser.username] = {
+                    xp: 0,
+                    streak: 0,
+                    lastActive: null,
+                    dailyXP: 0,
+                    completedLessons: [],
+                    quizHighScores: {},
+                    activities: []
+                };
+            }
+            return userProgress[currentUser.username];
+        }
+
+        function getUserData() {
+            return userProgress[currentUser.username];
+        }
+
+        function saveUserData() {
+            saveAllData();
+        }
+
+        // Streak Logic
+        function checkStreak() {
+            const userData = getUserData();
+            if (!userData) return;
+            
+            const now = new Date();
+            const lastActive = userData.lastActive ? new Date(userData.lastActive) : null;
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            if (!lastActive) {
+                userData.streak = 0;
+            } else {
+                const lastActiveDay = new Date(lastActive.getFullYear(), lastActive.getMonth(), lastActive.getDate());
+                const diffTime = today - lastActiveDay;
+                const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+                
+                if (diffDays > 1) {
+                    userData.streak = 0;
+                    userData.dailyXP = 0;
+                    showToast('🔥', 'Streak Lost!', 'You missed a day. Start a new streak today!');
+                }
+            }
+            
+            updateStreakDisplay();
+            saveUserData();
+        }
+
+        function updateStreak() {
+            const userData = getUserData();
+            const now = new Date();
+            const lastActive = userData.lastActive ? new Date(userData.lastActive) : null;
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            if (!lastActive) {
+                userData.streak = 1;
+            } else {
+                const lastActiveDay = new Date(lastActive.getFullYear(), lastActive.getMonth(), lastActive.getDate());
+                
+                if (today > lastActiveDay) {
+                    userData.streak++;
+                    userData.dailyXP = 0;
+                    showToast('🔥', 'Streak Extended!', `${userData.streak} day streak! Keep it up!`);
+                }
+            }
+            
+            userData.lastActive = now.toISOString();
+            updateStreakDisplay();
+            saveUserData();
+        }
+
+        function updateStreakDisplay() {
+            const userData = getUserData();
+            if (!userData) return;
+            
+            document.getElementById('streak-count').textContent = userData.streak;
+            
+            const now = new Date();
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            tomorrow.setHours(0, 0, 0, 0);
+            const hoursLeft = Math.floor((tomorrow - now) / (1000 * 60 * 60));
+            
+            const alertEl = document.getElementById('streak-alert');
+            const hoursEl = document.getElementById('hours-left');
+            
+            if (userData.streak > 0 && hoursLeft < 6) {
+                alertEl.classList.remove('hidden');
+                hoursEl.textContent = hoursLeft;
+            } else {
+                alertEl.classList.add('hidden');
+            }
+            
+            const statusEl = document.getElementById('streak-status');
+            if (userData.streak === 0) {
+                statusEl.textContent = 'Start your learning journey today!';
+            } else if (userData.streak === 1) {
+                statusEl.textContent = 'First day! Build your streak!';
+            } else {
+                statusEl.textContent = `Amazing! ${userData.streak} days strong! 🔥`;
+            }
+        }
+
+        // XP System
+        function addXP(amount, source) {
+            const userData = getUserData();
+            const oldXP = userData.xp;
+            userData.xp += amount;
+            
+            const oldLevel = Math.floor(oldXP / 1000) + 1;
+            const newLevel = Math.floor(userData.xp / 1000) + 1;
+            
+            if (newLevel > oldLevel) {
+                showToast('🎉', 'Level Up!', `Congratulations! You're now level ${newLevel}!`);
+                createConfetti();
+                updateUserDisplay();
+            }
+            
+            userData.dailyXP = (userData.dailyXP || 0) + amount;
+            
+            addActivity(source, amount);
+            
+            const xpDisplay = document.getElementById('xp-display');
+            xpDisplay.classList.add('xp-gain');
+            setTimeout(() => xpDisplay.classList.remove('xp-gain'), 600);
+            
+            updateUI();
+            saveUserData();
+            
+            if (amount >= 50) {
+                showToast('⭐', 'XP Earned!', `+${amount} XP for ${source}`);
+            }
+        }
+
+        function addActivity(source, xp) {
+            const userData = getUserData();
+            const activity = {
+                source: source,
+                xp: xp,
+                time: new Date().toISOString()
+            };
+            userData.activities.unshift(activity);
+            if (userData.activities.length > 10) {
+                userData.activities.pop();
+            }
+            renderActivityLog();
+        }
+
+        function renderActivityLog() {
+            const userData = getUserData();
+            const list = document.getElementById('activity-list');
+            const today = new Date().toDateString();
+            
+            const todayActivities = userData.activities.filter(a => 
+                new Date(a.time).toDateString() === today
+            );
+            
+            if (todayActivities.length === 0) {
+                list.innerHTML = '<p style="color: #64748b; font-style: italic;">No activity yet today. Start learning!</p>';
+                return;
+            }
+            
+            list.innerHTML = todayActivities.map(activity => `
+                <div class="activity-item">
+                    <span>${getActivityIcon(activity.source)}</span>
+                    <span style="flex: 1;">${activity.source}</span>
+                    <span class="activity-xp">+${activity.xp} XP</span>
+                </div>
+            `).join('');
+        }
+
+        function getActivityIcon(source) {
+            if (source.includes('Lesson')) return '📖';
+            if (source.includes('Quiz')) return '🎯';
+            if (source.includes('Daily')) return '🔥';
+            return '✨';
+        }
+
+        function updateUI() {
+            const userData = getUserData();
+            if (!userData) return;
+            
+            document.getElementById('xp-display').textContent = userData.xp.toLocaleString();
+            document.getElementById('streak-count').textContent = userData.streak;
+            
+            const level = Math.floor(userData.xp / 1000) + 1;
+            const progress = (userData.xp % 1000) / 1000;
+            const circumference = 2 * Math.PI * 26;
+            const offset = circumference - (progress * circumference);
+            
+            document.getElementById('level-text').textContent = level;
+            document.getElementById('level-progress').style.strokeDashoffset = offset;
+            
+            Object.keys(lessons).forEach(lessonId => {
+                const tag = document.getElementById(`tag-${lessonId}`);
+                if (tag && userData.completedLessons.includes(lessonId)) {
+                    tag.textContent = 'Completed ✓';
+                    tag.classList.add('completed');
+                }
+            });
+            
+            const dailyStatus = document.getElementById('daily-status');
+            if (userData.dailyXP >= 100) {
+                dailyStatus.textContent = 'Daily goal completed! 🎉';
+            } else {
+                dailyStatus.textContent = `${userData.dailyXP}/100 XP today`;
+            }
+        }
+
+        // Toast Notification
+        function showToast(icon, title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-icon').textContent = icon;
+            document.getElementById('toast-title').textContent = title;
+            document.getElementById('toast-message').textContent = message;
+            
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Navigation Functions
+        function showDashboard() {
+            hideAllViews();
+            document.getElementById('dashboard-view').classList.add('active');
+            updateActiveNav(0);
+            checkStreak();
+        }
+
+        function showLevel(level) {
+            hideAllViews();
+            document.getElementById('dashboard-view').classList.add('active');
+            
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                const tags = card.querySelectorAll('.tag');
+                let hasLevel = false;
+                tags.forEach(tag => {
+                    if (tag.textContent === level) hasLevel = true;
+                });
+                card.style.display = hasLevel ? 'block' : 'none';
+            });
+        }
+
+        function hideAllViews() {
+            document.querySelectorAll('.lesson-container, .quiz-container').forEach(el => {
+                el.classList.remove('active');
+            });
+        }
+
+        function updateActiveNav(index) {
+            document.querySelectorAll('.nav-item').forEach((item, i) => {
+                item.classList.toggle('active', i === index);
+            });
+        }
+
+        // Lesson Functions
+        function startLesson(lessonId) {
+            currentLesson = lessons[lessonId];
+            if (!currentLesson) return;
+
+            updateStreak();
+
+            hideAllViews();
+            document.getElementById('lesson-view').classList.add('active');
+            document.getElementById('lesson-level').textContent = currentLesson.level;
+            document.getElementById('lesson-title').textContent = currentLesson.title;
+            document.getElementById('xp-reward').textContent = `+${currentLesson.xp} XP`;
+
+            const contentDiv = document.getElementById('lesson-content');
+            contentDiv.innerHTML = '';
+
+            currentLesson.content.forEach((item) => {
+                const div = document.createElement('div');
+                div.style.marginBottom = '2rem';
+                div.innerHTML = `
+                    <div class="german-text">
+                        "${item.german}"
+                        <button class="speak-btn" onclick="speak('${item.german.replace(/'/g, "\\'")}')">🔊</button>
+                    </div>
+                    <p style="color: #64748b; margin-left: 1rem;">${item.english}</p>
+                    <span class="vocab-type">${item.type}</span>
+                `;
+                contentDiv.appendChild(div);
+            });
+        }
+
+        function completeLesson() {
+            if (!currentLesson) return;
+            
+            const userData = getUserData();
+            const lessonId = Object.keys(lessons).find(key => lessons[key] === currentLesson);
+            
+            if (!userData.completedLessons.includes(lessonId)) {
+                userData.completedLessons.push(lessonId);
+                addXP(currentLesson.xp, `Completed: ${currentLesson.title}`);
+                showToast('✅', 'Lesson Complete!', `Earned ${currentLesson.xp} XP`);
+            } else {
+                addXP(Math.floor(currentLesson.xp / 5), `Reviewed: ${currentLesson.title}`);
+                showToast('🔄', 'Lesson Reviewed!', 'Keep practicing!');
+            }
+            
+            updateUI();
+            showDashboard();
+        }
+
+        function previousLesson() {
+            showDashboard();
+        }
+
+        // Voice Practice
+        function toggleSpeechRecognition() {
+            if (!recognition) {
+                alert('Speech recognition is not supported in your browser. Please use Chrome or Edge.');
+                return;
+            }
+
+            if (isRecording) {
+                recognition.stop();
+            } else {
+                recognition.start();
+                isRecording = true;
+                document.getElementById('mic-btn').classList.add('active');
+                document.getElementById('transcript').textContent = 'Listening...';
+            }
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            document.getElementById('mic-btn').classList.remove('active');
+        }
+
+        function checkPronunciation(transcript) {
+            const feedback = document.getElementById('feedback');
+            feedback.textContent = '✅ Good attempt! +5 XP';
+            feedback.style.color = '#22c55e';
+            addXP(5, 'Speaking Practice');
+        }
+
+        // Quiz Functions
+        function showQuizMenu() {
+            hideAllViews();
+            document.getElementById('quiz-view').classList.add('active');
+            
+            const userData = getUserData();
+            let level = 'A1';
+            if (userData.xp > 2000) level = 'C1';
+            else if (userData.xp > 1500) level = 'B2';
+            else if (userData.xp > 1000) level = 'B1';
+            else if (userData.xp > 500) level = 'A2';
+            
+            startQuiz(level);
+        }
+
+        function startQuiz(level) {
+            currentQuiz = quizData[level];
+            quizIndex = 0;
+            quizScore = 0;
+            currentQuizXP = 0;
+            document.getElementById('quiz-results').classList.add('hidden');
+            document.getElementById('quiz-question-container').classList.remove('hidden');
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (!currentQuiz || quizIndex >= currentQuiz.length) {
+                showQuizResults();
+                return;
+            }
+
+            const question = currentQuiz[quizIndex];
+            document.getElementById('quiz-question').textContent = `${quizIndex + 1}. ${question.question}`;
+            
+            const optionsDiv = document.getElementById('quiz-options');
+            optionsDiv.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const btn = document.createElement('div');
+                btn.className = 'quiz-option';
+                btn.innerHTML = `<span>${String.fromCharCode(65 + index)}.</span> ${option}`;
+                btn.onclick = () => selectAnswer(index);
+                optionsDiv.appendChild(btn);
+            });
+
+            const progress = ((quizIndex) / currentQuiz.length) * 100;
+            document.getElementById('quiz-progress').style.width = `${progress}%`;
+        }
+
+        function selectAnswer(selectedIndex) {
+            const question = currentQuiz[quizIndex];
+            const options = document.querySelectorAll('.quiz-option');
+            
+            options.forEach((opt, idx) => {
+                opt.style.pointerEvents = 'none';
+                if (idx === question.correct) {
+                    opt.classList.add('correct');
+                } else if (idx === selectedIndex && idx !== question.correct) {
+                    opt.classList.add('wrong');
+                }
+            });
+
+            if (selectedIndex === question.correct) {
+                quizScore++;
+                currentQuizXP += question.xp;
+                speak('Richtig!');
+                addXP(question.xp, 'Quiz Correct Answer');
+            } else {
+                speak('Leider falsch');
+            }
+
+            setTimeout(() => {
+                quizIndex++;
+                showQuestion();
+            }, 1500);
+        }
+
+        function showQuizResults() {
+            document.getElementById('quiz-question-container').classList.add('hidden');
+            document.getElementById('quiz-results').classList.remove('hidden');
+            
+            const percentage = Math.round((quizScore / currentQuiz.length) * 100);
+            document.getElementById('final-score').textContent = `${percentage}%`;
+            document.getElementById('xp-earned').textContent = `+${currentQuizXP} XP earned`;
+            
+            let message = '';
+            if (percentage === 100) {
+                message = 'Perfekt! Outstanding work! 🌟';
+                addXP(50, 'Perfect Quiz Bonus');
+                createConfetti();
+            } else if (percentage >= 80) {
+                message = 'Sehr gut! Very good! 👏';
+                addXP(20, 'Quiz High Score Bonus');
+            } else if (percentage >= 60) {
+                message = 'Gut! Good job! Keep practicing! 💪';
+            } else {
+                message = 'Keep practicing! You\'ll get better! 📚';
+            }
+            
+            document.getElementById('result-message').textContent = message;
+            updateStreak();
+        }
+
+        function createConfetti() {
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + 'vw';
+                    confetti.style.backgroundColor = ['#6366f1', '#ec4899', '#f59e0b', '#22c55e'][Math.floor(Math.random() * 4)];
+                    confetti.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    document.body.appendChild(confetti);
+                    setTimeout(() => confetti.remove(), 4000);
+                }, i * 50);
+            }
+        }
+
+        function restartQuiz() {
+            showQuizMenu();
+        }
+
+        // Vocabulary Functions
+        function showVocabulary() {
+            hideAllViews();
+            document.getElementById('vocabulary-view').classList.add('active');
+            renderVocabulary('all');
+        }
+
+        function renderVocabulary(filter) {
+            const grid = document.getElementById('vocab-grid');
+            grid.innerHTML = '';
+
+            const filtered = filter === 'all' ? vocabulary : vocabulary.filter(v => {
+                if (filter === 'B1') return ['B1', 'B2', 'C1'].includes(v.level);
+                return v.level === filter;
+            });
+
+            filtered.forEach(word => {
+                const card = document.createElement('div');
+                card.className = 'vocab-card';
+                card.innerHTML = `
+                    <div class="vocab-german">
+                        ${word.article ? word.article + ' ' : ''}${word.german}
+                        <button class="speak-btn" style="width: 30px; height: 30px; font-size: 0.9rem;" 
+                                onclick="event.stopPropagation(); speak('${word.german}'); addXP(2, 'Vocabulary Practice')">🔊</button>
+                    </div>
+                    <div class="vocab-english">${word.english}</div>
+                    <span class="vocab-type">${word.type}</span>
+                    <span class="tag" style="margin-left: 0.5rem;">${word.level}</span>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        function filterVocab(level) {
+            renderVocabulary(level);
+        }
+
+        function showVoicePractice() {
+            startLesson('greetings');
+        }
+
+        function startDailyChallenge() {
+            updateStreak();
+            showQuizMenu();
+        }
+
+        // Text-to-Speech
+        function speak(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'de-DE';
+                utterance.rate = 0.9;
+                utterance.pitch = 1;
+                
+                const voices = window.speechSynthesis.getVoices();
+                const germanVoice = voices.find(voice => voice.lang.includes('de'));
+                if (germanVoice) {
+                    utterance.voice = germanVoice;
+                }
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {};
+        }
+
+        // Initialize Speech Recognition
+        let recognition = null;
+        let isRecording = false;
+        
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'de-DE';
+            recognition.continuous = false;
+            recognition.interimResults = false;
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                document.getElementById('transcript').textContent = transcript;
+                checkPronunciation(transcript);
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error:', event.error);
+                stopRecording();
+            };
+
+            recognition.onend = () => {
+                stopRecording();
+            };
+        }
+
+        let currentLesson = null;
+        let currentQuiz = null;
+        let quizIndex = 0;
+        let quizScore = 0;
+        let currentQuizXP = 0;
+
+        // Reset Progress
+        function resetProgress() {
+            if (!currentUser) return;
+            if (confirm('Are you sure you want to reset all your progress? This cannot be undone!')) {
+                userProgress[currentUser.username] = {
+                    xp: 0,
+                    streak: 0,
+                    lastActive: null,
+                    dailyXP: 0,
+                    completedLessons: [],
+                    quizHighScores: {},
+                    activities: []
+                };
+                saveAllData();
+                updateUI();
+                renderActivityLog();
+                showToast('🗑️', 'Progress Reset', 'All your learning data has been cleared.');
+            }
+        }
+    </script>
+</body>
+</html>
